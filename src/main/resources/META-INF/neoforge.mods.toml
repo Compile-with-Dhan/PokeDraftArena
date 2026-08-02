@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="rtourna"
+version="1.0.0"
+displayName="Raffle Tournament"
+authors="RareCandy"
+description='''A Raffle Tournament Mod for Pixelmon.'''
+
+[[dependencies.rtourna]]
+modId="neoforge"
+type="required"
+versionRange="[21,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.rtourna]]
+modId="pixelmon"
+type="required"
+versionRange="[9.3.16,)"
+ordering="AFTER"
+side="BOTH"

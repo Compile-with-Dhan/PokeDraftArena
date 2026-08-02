@@ -1,0 +1,81 @@
+name: Build Mod
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build with Gradle
+        run: ./gradlew build --build-cache
+
+      - name: Extract Version
+        id: get_version
+        run: |
+          MOD_VERSION=$(grep '^version=' gradle.properties | cut -d'=' -f2)
+          echo "version=$MOD_VERSION" >> $GITHUB_ENV
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RaffleTournament-Build-${{ env.version }}
+          path: build/libs/*.jar
+
+      - name: Send Embed to Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          AUTHOR: ${{ github.actor }}
+          BRANCH: ${{ github.ref_name }}
+          VERSION: ${{ env.version }}
+        run: |
+          JAR_FILE=$(find build/libs -name "*.jar" ! -name "*-sources.jar" ! -name "*-api.jar" | head -n 1)
+          JAR_NAME=$(basename "$JAR_FILE")
+          
+          jq -n \
+            --arg msg "$COMMIT_MESSAGE" \
+            --arg author "$AUTHOR" \
+            --arg branch "$BRANCH" \
+            --arg file "$JAR_NAME" \
+            --arg ver "$VERSION" \
+            '{
+              embeds: [{
+                title: "RareCandyRaffleTournament Compiled",
+                color: 5763719,
+                description: "A new build for version \($ver) has been successfully compiled.",
+                fields: [
+                  { name: "Commit Message", value: $msg, inline: false },
+                  { name: "Author", value: $author, inline: true },
+                  { name: "Branch", value: $branch, inline: true },
+                  { name: "File", value: $file, inline: true }
+                ],
+                footer: { text: "RaffleTournament CI/CD Pipeline" }
+              }]
+            }' > payload.json
+          
+          curl -F "file1=@$JAR_FILE" -F "payload_json=<payload.json" $DISCORD_WEBHOOK
