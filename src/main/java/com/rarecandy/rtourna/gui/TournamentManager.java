@@ -28,6 +28,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Timer;
+import java.util.TimerTask;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -46,6 +48,7 @@ public class TournamentManager {
 
     public static String activeTier = null;
     public static boolean tournamentLocked = false;
+    public static boolean countdownActive = false;
     public static int currentPot = 0;
 
     private static final List<Integer> BUTTON_SLOTS = Arrays.asList(11, 13, 15, 29, 31, 33);
@@ -349,22 +352,33 @@ public class TournamentManager {
                 }
             }
 
-            if (allFinished && tournamentLocked) {
-                CompletableFuture.runAsync(() -> {
-                    try {
-                        BracketManager.broadcastTitle("§aAll Spins Complete!", "Review your team! Matches begin in 30s.");
-                        Thread.sleep(20000);
-                        BracketManager.broadcastTitle("§c10 Seconds!", "Prepare for battle!");
-                        Thread.sleep(5000);
-                        BracketManager.broadcastTitle("§c5 Seconds!", "Matchmaking...");
-                        Thread.sleep(5000);
+            if (allFinished && tournamentLocked && !countdownActive) {
+                countdownActive = true;
+                new Timer().schedule(new TimerTask() {
+                    int count = 30;
 
-                        net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer().execute(() -> {
-                            BracketManager.startBracket(activeTournamentPlayers.values().stream().toList());
-                        });
-                    } catch (Exception ignored) {
+                    @Override
+                    public void run() {
+                        if (!tournamentLocked) {
+                            this.cancel();
+                            return;
+                        }
+
+                        if (count == 30) {
+                            BracketManager.broadcastTitle("§aAll Spins Complete!", "Review your team! Matches begin in 30s.");
+                        } else if (count == 10) {
+                            BracketManager.broadcastTitle("§c10 Seconds!", "Prepare for battle!");
+                        } else if (count == 5) {
+                            BracketManager.broadcastTitle("§c5 Seconds!", "Matchmaking...");
+                        } else if (count == 0) {
+                            net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer().execute(() -> {
+                                BracketManager.startBracket(activeTournamentPlayers.values().stream().toList());
+                            });
+                            this.cancel();
+                        }
+                        count--;
                     }
-                });
+                }, 0, 1000);
             }
         }
     }
@@ -373,12 +387,14 @@ public class TournamentManager {
         for (Map<UUID, PlayerData> queue : tierQueues.values()) {
             queue.clear();
         }
+        BracketManager.clearActiveBattles();
         activeTournamentPlayers.clear();
         mainContainers.clear();
         spinContainers.clear();
         spinTicksMap.clear();
         activeSpinSlots.clear();
         tournamentLocked = false;
+        countdownActive = false;
         activeTier = null;
         currentPot = 0;
     }

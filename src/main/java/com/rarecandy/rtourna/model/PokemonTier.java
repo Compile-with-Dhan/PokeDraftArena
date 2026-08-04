@@ -1,7 +1,12 @@
 package com.rarecandy.rtourna.model;
 
+import com.pixelmonmod.api.parsing.ParseAttempt;
+import com.pixelmonmod.api.pokemon.PokemonSpecification;
+import com.pixelmonmod.api.pokemon.PokemonSpecificationProxy;
+import com.pixelmonmod.pixelmon.api.pokemon.Nature;
 import com.pixelmonmod.pixelmon.api.pokemon.Pokemon;
 import com.pixelmonmod.pixelmon.api.pokemon.PokemonFactory;
+import com.pixelmonmod.pixelmon.api.pokemon.ability.AbilityRegistry;
 import com.pixelmonmod.pixelmon.api.pokemon.species.Species;
 import com.pixelmonmod.pixelmon.api.pokemon.species.stat.ImmutableBattleStats;
 import com.pixelmonmod.pixelmon.api.pokemon.stats.BattleStatsType;
@@ -49,7 +54,36 @@ public enum PokemonTier {
         }
 
         Species chosen = pool.get(RANDOM.nextInt(pool.size()));
-        Pokemon pokemon = PokemonFactory.create(chosen);
+        String speciesName = chosen.getName();
+
+        StringBuilder specBuilder = new StringBuilder(speciesName);
+        Map<String, ConfigManager.PokemonLoadout> tierMap = ConfigManager.tierLoadouts.get(this.name().toLowerCase());
+        ConfigManager.PokemonLoadout loadout = tierMap != null ? tierMap.get(speciesName) : null;
+
+        if (loadout != null) {
+            if (loadout.nature != null && !loadout.nature.isEmpty()) {
+                specBuilder.append(" nature:").append(loadout.nature.toLowerCase().replace(" ", ""));
+            }
+            if (loadout.moves != null) {
+                for (int i = 0; i < loadout.moves.size() && i < 4; i++) {
+                    String cleanMove = loadout.moves.get(i).toLowerCase().replace(" ", "_");
+                    specBuilder.append(" move").append(i + 1).append(":").append(cleanMove);
+                }
+            }
+        }
+
+        Pokemon pokemon = null;
+        try {
+            ParseAttempt<PokemonSpecification> attempt = PokemonSpecificationProxy.create(specBuilder.toString());
+            if (attempt != null && attempt.get() != null) {
+                pokemon = attempt.get().create();
+            }
+        } catch (Exception ignored) {
+        }
+
+        if (pokemon == null) {
+            pokemon = PokemonFactory.create(chosen);
+        }
 
         pokemon.setForm(chosen.getDefaultForm());
 
@@ -74,7 +108,63 @@ public enum PokemonTier {
             pokemon.getIVs().setStat(stats.get(2), 31);
         }
 
+        if (loadout != null) {
+            if (loadout.ability != null && !loadout.ability.isEmpty()) {
+                String cleanAbilityKey = loadout.ability.replaceAll("[^a-zA-Z0-9]", "").toLowerCase();
+                AbilityRegistry.getAbility(cleanAbilityKey).ifPresent(pokemon::setAbility);
+            }
+
+            if (loadout.nature != null && !loadout.nature.isEmpty()) {
+                try {
+                    pokemon.setNature(Nature.valueOf(loadout.nature.toUpperCase().replace(" ", "")));
+                } catch (Exception ignored) {
+                }
+            }
+
+            if (loadout.ivs != null) {
+                for (Map.Entry<String, Integer> entry : loadout.ivs.entrySet()) {
+                    BattleStatsType type = parseStatType(entry.getKey());
+                    if (type != null) {
+                        pokemon.getIVs().setStat(type, entry.getValue());
+                    }
+                }
+            }
+
+            if (loadout.evs != null) {
+                for (Map.Entry<String, Integer> entry : loadout.evs.entrySet()) {
+                    BattleStatsType type = parseStatType(entry.getKey());
+                    if (type != null) {
+                        pokemon.getEVs().setStat(type, entry.getValue());
+                    }
+                }
+            }
+
+            if (loadout.heldItem != null && !loadout.heldItem.isEmpty()) {
+                try {
+                    net.minecraft.resources.ResourceLocation res = net.minecraft.resources.ResourceLocation.tryParse(loadout.heldItem);
+                    if (res != null) {
+                        Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(res);
+                        if (item != Items.AIR) {
+                            pokemon.setHeldItem(new net.minecraft.world.item.ItemStack(item));
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
         return pokemon;
+    }
+
+    private BattleStatsType parseStatType(String key) {
+        String k = key.toLowerCase().replace("_", "").replace(" ", "");
+        if (k.equals("hp")) return BattleStatsType.HP;
+        if (k.equals("attack") || k.equals("atk")) return BattleStatsType.ATTACK;
+        if (k.equals("defense") || k.equals("def")) return BattleStatsType.DEFENSE;
+        if (k.equals("spatk") || k.equals("specialattack") || k.equals("spa")) return BattleStatsType.SPECIAL_ATTACK;
+        if (k.equals("spdef") || k.equals("specialdefense") || k.equals("spd")) return BattleStatsType.SPECIAL_DEFENSE;
+        if (k.equals("speed") || k.equals("spe")) return BattleStatsType.SPEED;
+        return null;
     }
 
     private static void buildCache() {

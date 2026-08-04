@@ -1,11 +1,17 @@
 package com.rarecandy.rtourna.config;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.reflect.TypeToken;
 import com.rarecandy.rtourna.model.Arena;
 import org.yaml.snakeyaml.Yaml;
+
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.InputStream;
+import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -37,9 +43,62 @@ public class ConfigManager {
     public static List<Arena> arenas = new ArrayList<>();
     public static Map<String, List<String>> rewards = new HashMap<>();
 
+    public static Map<String, Map<String, PokemonLoadout>> tierLoadouts = new HashMap<>();
+
+    public static class PokemonLoadout {
+        public List<String> moves = new ArrayList<>();
+        public String ability = "";
+        public String nature = "";
+        public String heldItem = "";
+        public Map<String, Integer> ivs = new HashMap<>();
+        public Map<String, Integer> evs = new HashMap<>();
+    }
+
     public static void loadConfig(File modFolder) {
         if (!modFolder.exists()) {
             modFolder.mkdirs();
+        }
+
+        File loadoutsDir = new File(modFolder, "loadouts");
+        if (!loadoutsDir.exists()) {
+            loadoutsDir.mkdirs();
+        }
+
+        Gson gson = new GsonBuilder().setPrettyPrinting().create();
+        String[] tiers = {"common", "uncommon", "rare", "epic", "legendary", "mythic"};
+        tierLoadouts.clear();
+
+        for (String tier : tiers) {
+            File tierFile = new File(loadoutsDir, tier + ".json");
+            if (!tierFile.exists()) {
+                try {
+                    tierFile.createNewFile();
+                    Map<String, PokemonLoadout> sample = new HashMap<>();
+                    PokemonLoadout l = new PokemonLoadout();
+                    l.moves = List.of("Earthquake", "Outrage", "Swords Dance", "Stone Edge");
+                    l.ability = "Rough Skin";
+                    l.nature = "Jolly";
+                    l.heldItem = "pixelmon:life_orb";
+                    l.ivs = Map.of("hp", 31, "attack", 31, "defense", 31, "spatk", 31, "spdef", 31, "speed", 31);
+                    l.evs = Map.of("attack", 252, "speed", 252, "hp", 4);
+                    sample.put("Garchomp", l);
+
+                    FileWriter writer = new FileWriter(tierFile);
+                    gson.toJson(sample, writer);
+                    writer.close();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+
+            try {
+                Type type = new TypeToken<Map<String, PokemonLoadout>>(){}.getType();
+                Map<String, PokemonLoadout> loaded = gson.fromJson(new FileReader(tierFile), type);
+                tierLoadouts.put(tier, loaded != null ? loaded : new HashMap<>());
+            } catch (Exception e) {
+                e.printStackTrace();
+                tierLoadouts.put(tier, new HashMap<>());
+            }
         }
 
         File configFile = new File(modFolder, "rtourna.yml");

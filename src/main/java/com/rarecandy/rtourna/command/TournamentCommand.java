@@ -81,17 +81,36 @@ public class TournamentCommand {
                             return 1;
                         })
                 )
+                .then(Commands.literal("deletearena")
+                        .requires(source -> source.hasPermission(2))
+                        .then(Commands.argument("name", StringArgumentType.greedyString())
+                                .suggests(ARENA_SUGGESTIONS)
+                                .executes(context -> {
+                                    String name = StringArgumentType.getString(context, "name");
+                                    boolean removed = ConfigManager.arenas.removeIf(a -> a.getName().equalsIgnoreCase(name));
+
+                                    if (removed) {
+                                        File modFolder = new File(FMLPaths.CONFIGDIR.get().toFile(), "rtourna");
+                                        ConfigManager.saveConfig(modFolder);
+                                        context.getSource().sendSuccess(() -> Component.literal("§aSuccessfully deleted arena: " + name), true);
+                                    } else {
+                                        context.getSource().sendFailure(Component.literal("§cArena not found: " + name));
+                                    }
+                                    return 1;
+                                })
+                        )
+                )
                 .then(Commands.literal("setarena")
                         .requires(source -> source.hasPermission(2))
-                        .then(Commands.argument("name", StringArgumentType.string())
-                                .suggests(ARENA_SUGGESTIONS)
-                                .then(Commands.argument("point", StringArgumentType.string())
-                                        .suggests(POINT_SUGGESTIONS)
+                        .then(Commands.argument("point", StringArgumentType.string())
+                                .suggests(POINT_SUGGESTIONS)
+                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                        .suggests(ARENA_SUGGESTIONS)
                                         .executes(context -> {
                                             CommandSourceStack source = context.getSource();
                                             if (source.getEntity() instanceof ServerPlayer player) {
-                                                String name = StringArgumentType.getString(context, "name");
                                                 String point = StringArgumentType.getString(context, "point").toLowerCase();
+                                                String name = StringArgumentType.getString(context, "name");
 
                                                 if (!point.equals("p1") && !point.equals("p2")) {
                                                     source.sendFailure(Component.literal("§cPoint must be either 'p1' or 'p2'."));

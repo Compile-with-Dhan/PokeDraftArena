@@ -1,5 +1,6 @@
 package com.rarecandy.rtourna.match;
 
+import com.pixelmonmod.pixelmon.Pixelmon;
 import com.pixelmonmod.pixelmon.api.battles.BattleResults;
 import com.pixelmonmod.pixelmon.api.economy.BankAccountProxy;
 import com.pixelmonmod.pixelmon.api.events.battles.BattleEndEvent;
@@ -22,6 +23,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -32,16 +34,23 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Timer;
+import java.util.TimerTask;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 
 public class BracketManager {
 
     private static List<PlayerData> remainingPlayers = new ArrayList<>();
     private static final Map<Integer, PlayerData[]> activeMatches = new HashMap<>();
+    private static final List<UUID> activeBattleUUIDs = new ArrayList<>();
     private static int currentRoundSize = 0;
+    private static boolean isRegistered = false;
 
     public static void startBracket(List<PlayerData> players) {
+        if (!isRegistered) {
+            Pixelmon.EVENT_BUS.register(BracketManager.class);
+            isRegistered = true;
+        }
         remainingPlayers = new ArrayList<>(players);
         processRound();
     }
@@ -112,26 +121,34 @@ public class BracketManager {
             p2.teleportTo(level, arena.getP2x(), arena.getP2y(), arena.getP2z(), 0, 0);
         }
 
-        CompletableFuture.runAsync(() -> {
-            try {
-                for (int i = 5; i > 0; i--) {
-                    String color = i > 3 ? "red" : (i > 1 ? "yellow" : "green");
-                    sendTitle(p1, String.valueOf(i), "Battle in " + i, color);
-                    sendTitle(p2, String.valueOf(i), "Battle in " + i, color);
-                    Thread.sleep(1000);
-                }
+        new Timer().schedule(new TimerTask() {
+            int count = 5;
 
-                p1.server.execute(() -> {
-                    if (p1.isAlive() && !p1.hasDisconnected() && p2.isAlive() && !p2.hasDisconnected()) {
-                        PlayerParticipant part1 = new PlayerParticipant(p1);
-                        PlayerParticipant part2 = new PlayerParticipant(p2);
-                        BattleBuilder.builder().teamOne(part1).teamTwo(part2).start();
-                    }
-                });
-            } catch (Exception e) {
-                e.printStackTrace();
+            @Override
+            public void run() {
+                if (count > 0) {
+                    String color = count > 3 ? "red" : (count > 1 ? "yellow" : "green");
+                    sendTitle(p1, String.valueOf(count), "Battle in " + count, color);
+                    sendTitle(p2, String.valueOf(count), "Battle in " + count, color);
+                    count--;
+                } else {
+                    activeBattleUUIDs.add(p1.getUUID());
+                    activeBattleUUIDs.add(p2.getUUID());
+                    p1.server.execute(() -> {
+                        if (p1.isAlive() && !p1.hasDisconnected() && p2.isAlive() && !p2.hasDisconnected()) {
+                            PlayerParticipant part1 = new PlayerParticipant(p1);
+                            PlayerParticipant part2 = new PlayerParticipant(p2);
+                            BattleBuilder.builder()
+                                    .teamOne(part1)
+                                    .teamTwo(part2)
+                                    .registryAccess(p1.server.registryAccess())
+                                    .start();
+                        }
+                    });
+                    this.cancel();
+                }
             }
-        });
+        }, 0, 1000);
     }
 
     private static Arena getFreeArena() {
@@ -232,15 +249,21 @@ public class BracketManager {
     }
 
     public static void broadcastTitle(String title, String subtitle) {
-        String baseCmd = "title @a ";
-        ServerLifecycleHooks.getCurrentServer().getCommands().performPrefixedCommand(ServerLifecycleHooks.getCurrentServer().createCommandSourceStack(), baseCmd + "subtitle {\"text\":\"" + subtitle + "\",\"color\":\"white\"}");
-        ServerLifecycleHooks.getCurrentServer().getCommands().performPrefixedCommand(ServerLifecycleHooks.getCurrentServer().createCommandSourceStack(), baseCmd + "title {\"text\":\"" + title + "\",\"color\":\"gold\",\"bold\":true}");
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return;
+
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            sendTitle(player, title, subtitle, "gold");
+            player.sendSystemMessage(Component.literal(title + " - " + subtitle));
+        }
     }
 
     private static void sendTitle(ServerPlayer player, String title, String subtitle, String color) {
-        String baseCmd = "title " + player.getName().getString() + " ";
-        player.server.getCommands().performPrefixedCommand(player.server.createCommandSourceStack(), baseCmd + "subtitle {\"text\":\"" + subtitle + "\",\"color\":\"white\"}");
-        player.server.getCommands().performPrefixedCommand(player.server.createCommandSourceStack(), baseCmd + "title {\"text\":\"" + title + "\",\"color\":\"" + color + "\",\"bold\":true}");
+        if (player == null || player.server == null) return;
+        String target = player.getName().getString();
+
+        player.server.getCommands().performPrefixedCommand(player.server.createCommandSourceStack(), "title " + target + " subtitle {\"text\":\"" + subtitle + "\",\"color\":\"white\"}");
+        player.server.getCommands().performPrefixedCommand(player.server.createCommandSourceStack(), "title " + target + " title {\"text\":\"" + title + "\",\"color\":\"" + color + "\",\"bold\":true}");
     }
 
     public static boolean adminKick(String targetName) {
@@ -277,6 +300,9 @@ public class BracketManager {
 
         if (loserData != null) {
             TournamentManager.activeTournamentPlayers.remove(targetUUID);
+            activeBattleUUIDs.remove(targetUUID);
+            if (winnerData != null) activeBattleUUIDs.remove(winnerData.getPlayerUUID());
+
             ServerPlayer loserPlayer = ServerLifecycleHooks.getCurrentServer().getPlayerList().getPlayer(targetUUID);
             if (loserPlayer != null) {
                 restorePlayer(loserPlayer, loserData);
@@ -296,12 +322,31 @@ public class BracketManager {
             }
         } else {
             TournamentManager.activeTournamentPlayers.remove(targetUUID);
+            activeBattleUUIDs.remove(targetUUID);
         }
         return true;
     }
 
+    public static void clearActiveBattles() {
+        activeBattleUUIDs.clear();
+        activeMatches.clear();
+        remainingPlayers.clear();
+    }
+
     @SubscribeEvent
     public static void onBattleEnd(BattleEndEvent event) {
+        boolean isTournament = false;
+        for (BattleParticipant part : event.getResults().keySet()) {
+            if (part.getEntity() instanceof ServerPlayer p) {
+                if (activeBattleUUIDs.contains(p.getUUID())) {
+                    isTournament = true;
+                    break;
+                }
+            }
+        }
+
+        if (!isTournament) return;
+
         for (Map.Entry<Integer, PlayerData[]> entry : activeMatches.entrySet()) {
             PlayerData[] pData = entry.getValue();
             boolean matchFound = false;
@@ -327,6 +372,9 @@ public class BracketManager {
             }
 
             if (matchFound) {
+                if (winnerPlayer != null) activeBattleUUIDs.remove(winnerPlayer.getUUID());
+                if (loserPlayer != null) activeBattleUUIDs.remove(loserPlayer.getUUID());
+
                 if (winnerData != null && loserData != null) {
                     if (loserPlayer != null) {
                         if (currentRoundSize == 2) {
