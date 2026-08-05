@@ -1,6 +1,7 @@
 package com.rarecandy.rtourna.gui;
 
 import com.pixelmonmod.pixelmon.api.pokemon.Pokemon;
+import com.pixelmonmod.pixelmon.api.pokemon.stats.BattleStatsType;
 import com.pixelmonmod.pixelmon.api.util.helpers.SpriteItemHelper;
 import com.rarecandy.rtourna.config.ConfigManager;
 import com.rarecandy.rtourna.db.DatabaseManager;
@@ -18,6 +19,7 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -208,6 +210,54 @@ public class TournamentManager {
         ));
     }
 
+    public static void openTeamPreviewGUI(ServerPlayer player) {
+        SimpleContainer container = new SimpleContainer(27);
+        PlayerData data = activeTournamentPlayers.get(player.getUUID());
+        if (data == null) return;
+
+        for (int i = 0; i < 27; i++) {
+            container.setItem(i, new ItemStack(Items.GRAY_STAINED_GLASS_PANE));
+        }
+
+        int[] displaySlots = {10, 11, 12, 14, 15, 16};
+        int i = 0;
+
+        for (Map.Entry<Integer, Pokemon> entry : data.getLockedPokemon().entrySet()) {
+            if (i >= 6) break;
+            Pokemon p = entry.getValue();
+            ItemStack icon = SpriteItemHelper.getPhoto(p);
+
+            List<Component> lore = new ArrayList<>();
+            lore.add(Component.literal("§7Ability: §b" + p.getAbilityName()));
+            lore.add(Component.literal("§7Nature: §b" + p.getNature().name()));
+            lore.add(Component.literal("§7Held Item: §b" + (p.getHeldItem().isEmpty() ? "None" : p.getHeldItem().getHoverName().getString())));
+            lore.add(Component.literal(" "));
+            lore.add(Component.literal("§eMoves:"));
+            for (com.pixelmonmod.pixelmon.battles.attacks.Attack attack : p.getMoveset()) {
+                if (attack != null && attack.getActualMove() != null) {
+                    lore.add(Component.literal("§7- §a" + attack.getActualMove().getLocalizedName()));
+                }
+            }
+            lore.add(Component.literal(" "));
+            lore.add(Component.literal("§cStats (IV/EV):"));
+            lore.add(Component.literal("§7HP: §c" + p.getStat(BattleStatsType.HP) + " §7(" + p.getIVs().getStat(BattleStatsType.HP) + "/" + p.getEVs().getStat(BattleStatsType.HP) + ")"));
+            lore.add(Component.literal("§7Atk: §c" + p.getStat(BattleStatsType.ATTACK) + " §7(" + p.getIVs().getStat(BattleStatsType.ATTACK) + "/" + p.getEVs().getStat(BattleStatsType.ATTACK) + ")"));
+            lore.add(Component.literal("§7Def: §c" + p.getStat(BattleStatsType.DEFENSE) + " §7(" + p.getIVs().getStat(BattleStatsType.DEFENSE) + "/" + p.getEVs().getStat(BattleStatsType.DEFENSE) + ")"));
+            lore.add(Component.literal("§7SpA: §c" + p.getStat(BattleStatsType.SPECIAL_ATTACK) + " §7(" + p.getIVs().getStat(BattleStatsType.SPECIAL_ATTACK) + "/" + p.getEVs().getStat(BattleStatsType.SPECIAL_ATTACK) + ")"));
+            lore.add(Component.literal("§7SpD: §c" + p.getStat(BattleStatsType.SPECIAL_DEFENSE) + " §7(" + p.getIVs().getStat(BattleStatsType.SPECIAL_DEFENSE) + "/" + p.getEVs().getStat(BattleStatsType.SPECIAL_DEFENSE) + ")"));
+            lore.add(Component.literal("§7Spe: §c" + p.getStat(BattleStatsType.SPEED) + " §7(" + p.getIVs().getStat(BattleStatsType.SPEED) + "/" + p.getEVs().getStat(BattleStatsType.SPEED) + ")"));
+
+            icon.set(DataComponents.LORE, new ItemLore(lore));
+            container.setItem(displaySlots[i], icon);
+            i++;
+        }
+
+        player.openMenu(new SimpleMenuProvider(
+                (id, inv, p) -> new RaffleSpinMenu(id, inv, container),
+                Component.literal("Team Preview")
+        ));
+    }
+
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         List<UUID> finishedSpins = new ArrayList<>();
@@ -339,9 +389,8 @@ public class TournamentManager {
             });
 
             if (player != null) {
-                player.closeContainer();
-                BracketManager.swapToTournamentParty(player, data);
-                player.sendSystemMessage(Component.literal("§aYour spins are complete! Check your party to view your team's stats."));
+                openTeamPreviewGUI(player);
+                player.sendSystemMessage(Component.literal("§aYour spins are complete! Review your team in the GUI."));
             }
 
             boolean allFinished = true;

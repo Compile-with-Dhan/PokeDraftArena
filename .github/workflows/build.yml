@@ -65,14 +65,14 @@ jobs:
             --arg ver "$VERSION" \
             '{
               embeds: [{
-                title: "RareCandyRaffleTournament Compiled",
+                title: "📦 RareCandyRaffleTournament Compiled",
                 color: 5763719,
                 description: "A new build for version \($ver) has been successfully compiled.",
                 fields: [
-                  { name: "Commit Message", value: $msg, inline: false },
-                  { name: "Author", value: $author, inline: true },
-                  { name: "Branch", value: $branch, inline: true },
-                  { name: "File", value: $file, inline: true }
+                  { name: "📝 Commit Message", value: $msg, inline: false },
+                  { name: "👤 Author", value: $author, inline: true },
+                  { name: "🌿 Branch", value: $branch, inline: true },
+                  { name: "📁 File", value: $file, inline: true }
                 ],
                 footer: { text: "RaffleTournament CI/CD Pipeline" }
               }]

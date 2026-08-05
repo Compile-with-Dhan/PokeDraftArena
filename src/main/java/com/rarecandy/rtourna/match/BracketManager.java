@@ -136,6 +136,8 @@ public class BracketManager {
                     activeBattleUUIDs.add(p2.getUUID());
                     p1.server.execute(() -> {
                         if (p1.isAlive() && !p1.hasDisconnected() && p2.isAlive() && !p2.hasDisconnected()) {
+                            swapToTournamentParty(p1, data1);
+                            swapToTournamentParty(p2, data2);
                             PlayerParticipant part1 = new PlayerParticipant(p1);
                             PlayerParticipant part2 = new PlayerParticipant(p2);
                             BattleBuilder.builder()

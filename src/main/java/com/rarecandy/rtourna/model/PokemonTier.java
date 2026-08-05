@@ -86,6 +86,7 @@ public enum PokemonTier {
         }
 
         pokemon.setForm(chosen.getDefaultForm());
+        pokemon.setHeldItem(net.minecraft.world.item.ItemStack.EMPTY);
 
         if (this == LEGENDARY || this == MYTHIC) {
             if (RANDOM.nextInt(ConfigManager.shinyChance) == 0) {
