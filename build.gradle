@@ -1,24 +1,24 @@
 plugins {
-    id 'java-library'
-    id 'net.neoforged.gradle.userdev' version '7.0.165'
+    id 'idea'
+    id 'java'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.78'
 }
 
-version = '1.0.0'
-base.archivesName = 'rtourna'
-group = 'com.rarecandy.rtourna'
-
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
-    }
-}
+version = mod_version
+group = mod_group_id
 
 repositories {
     mavenCentral()
-    maven {
-        url = "https://cursemaven.com"
-        content {
-            includeGroup "curse.maven"
+    ivy {
+        setUrl('https://download.nodecdn.net/containers/reforged/universal/release')
+
+        metadataSources {
+            artifact()
+            gradleMetadata()
+        }
+        patternLayout {
+            artifact('[artifact].[ext]')
         }
     }
     maven {
@@ -29,34 +29,62 @@ repositories {
     }
 }
 
-dependencies {
-    implementation "net.neoforged:neoforge:21.1.48"
-    implementation 'org.yaml:snakeyaml:2.2'
-    implementation 'com.zaxxer:HikariCP:5.1.0'
-    implementation 'org.xerial:sqlite-jdbc:3.46.0.0'
-    compileOnly "curse.maven:pixelmon-389487:8042508"
-    compileOnly 'me.clip:placeholderapi:2.11.6'
-    compileOnly 'org.spigotmc:spigot-api:1.21.1-R0.1-SNAPSHOT'
+base {
+    archivesName = mod_id
 }
 
-runs {
-    configureEach {
-        systemProperty 'forge.logging.markers', 'REGISTRIES'
-        systemProperty 'forge.logging.console.level', 'debug'
-        modSource project.sourceSets.main
-    }
+tasks.withType(Jar).configureEach {
+    archiveFileName = "${mod_name}-${mod_platform}-${minecraft_version}-${mod_version}.jar"
+}
 
-    client {
-        systemProperty 'neoforge.enabledGameTestNamespaces', 'rtourna'
-    }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-    server {
-        systemProperty 'neoforge.enabledGameTestNamespaces', 'rtourna'
-        argument '--nogui'
+neoForge {
+    version = project.neo_version
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+dependencies {
+    implementation("pixelmon:Pixelmon-${minecraft_version}-${pixelmon_version}-universal:${pixelmon_version}")
+    implementation('org.yaml:snakeyaml:2.6')
+    implementation 'com.zaxxer:HikariCP:5.1.0'
+    implementation 'org.xerial:sqlite-jdbc:3.46.0.0'
+    compileOnly 'me.clip:placeholderapi:2.11.6'
+    compileOnly 'org.spigotmc:spigot-api:1.21.1-R0.1-SNAPSHOT'
+
+    interfaceInjectionData("pixelmon:Pixelmon-${minecraft_version}-${pixelmon_version}-universal-interfaceinjection:${pixelmon_version}@json")
+}
+
+tasks.withType(ProcessResources).configureEach {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+            pixelmon_version       : pixelmon_version
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/neoforge.mods.toml']) {
+        expand replaceProperties
     }
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release.set(21)
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
 }
