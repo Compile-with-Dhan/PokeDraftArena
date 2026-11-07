@@ -2,57 +2,53 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Minecraft-1.21.1-brightgreen.svg" alt="Minecraft Version">
-  <img src="https://img.shields.io/badge/Modloader-NeoForge-orange.svg" alt="Modloader">
-  <img src="https://img.shields.io/badge/Pixelmon-9.3.16-blue.svg" alt="Pixelmon Version">
-  <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License">
+  <img src="https://img.shields.io/badge/NeoForge-21.1.248-orange.svg" alt="NeoForge Version">
+  <img src="https://img.shields.io/badge/Pixelmon-9.4.1-blue.svg" alt="Pixelmon Version">
+  <img src="https://img.shields.io/badge/Java-21-red.svg" alt="Java Version">
+  <img src="https://img.shields.io/badge/Version-1.0.1-purple.svg" alt="Version">
 </p>
 
-A server-side NeoForge modification designed for Pixelmon environments. This mod introduces an automated, tier-based raffle tournament system complete with dynamic matchmaking, multi-arena battle management, economic pot distribution, and native UI integrations.
+An automated, tier-based raffle tournament modification designed for Pixelmon on Minecraft 1.21.1 / NeoForge 21.1.248. Introduces multi-tier betting pools, dynamic automated brackets, multi-arena battle management, economic pot distribution, and full player data protection.
+
+---
 
 ## Features
 
-* Multi-Tier System: Isolated matchmaking queues for Low, Medium, and High betting tiers.
-* Automated Matchmaking: Handles player brackets, byes, and arena assignments without admin intervention.
-* Economy Integration: Dynamically pools entry fees and distributes winnings to the top three placements based on configurable percentages.
-* Secure Inventory Management: Backs up physical player inventories, world coordinates, and party data to the disk to prevent data loss during unexpected server crashes.
-* In-Game Configuration: Admins can set spawn points for multiple arenas and execute forced tournament starts directly via commands or interactive GUI panels.
-* PlaceholderAPI Support: Exposes queue metrics and active tournament statuses for server scoreboards.
+* **Multi-Tier Betting Pools:** Isolated matchmaking queues for Low, Medium, and High entry tiers with configurable fee structures.
+* **Automated Tournament Brackets:** Handles matchups, rounds, byes, and arena teleportation without requiring admin intervention.
+* **Economic Pot Distribution:** Pools entry fees and dynamically distributes winnings to 1st, 2nd, and 3rd place finishers according to configurable percentages.
+* **Inventory & Position Protection:** Automatically backs up physical inventories, coordinates, and party data to prevent data loss or item duplication across server restarts or crashes.
+* **Arena Management:** Admins can easily set spawn points for multiple custom battle arenas.
+* **PlaceholderAPI Integration:** Exposes active tournament status and queue counts for scoreboards and TAB lists.
 
-## Prerequisites
+---
 
-* Java Development Kit (JDK) 21
-* NeoForge 1.21.1
-* Pixelmon Mod
-* PlaceholderAPI (Optional, for scoreboard integration)
+## Configuration (`config/rtourna/`)
 
-## Configuration
+* `config/rtourna/rtourna.yml`: Controls arena coordinates, tier entry fees, minimum player requirements, pot distribution percentages, and static bonus rewards.
+* `config/rtourna/database.db`: Local SQLite database tracking tournament states and locked player teams.
 
-All configuration files are generated automatically in the server directory under `config/rtourna/`.
+> [!TIP]
+> To prevent battles from defaulting to Pixelmon sky arenas, ensure `use-battle-arenas=false` is set in your server's `pixelmon.hocon`.
 
-* `rtourna.yml`: Controls arena coordinates, tier-specific entry fees, player requirements, pot distribution percentages, and static item rewards.
-* `database.db`: A local SQLite fallback database tracking locked player teams if MySQL is not configured.
+---
 
-To ensure battles do not default to Pixelmon's sky arenas, set `use-battle-arenas=false` in the server's `pixelmon.hocon` configuration file.
+## Commands & Permissions
 
-## Commands and Permissions
+| Command | Permission | Default | Description |
+|---|---|---|---|
+| `/rtourna` | *None* | Everyone | Opens the tournament selection and queue GUI. |
+| `/rtourna start [tier]` | OP (Level 2) | OP (Level 2) | Bypasses queue requirements and forcefully starts a tournament. |
+| `/rtourna setarena <name> <p1/p2>` | OP (Level 2) | OP (Level 2) | Sets player 1 or player 2 spawn points for an arena at your feet. |
+| `/rtourna listarenas` | OP (Level 2) | OP (Level 2) | Lists all configured arenas and current occupancy status. |
+| `/rtourna kick <player>` | OP (Level 2) | OP (Level 2) | Kicks a player from active queue or match, advancing the opponent. |
+| `/rtourna reload` | OP (Level 2) | OP (Level 2) | Reloads `rtourna.yml` from disk. |
 
-| Command | Permission Level | Description |
-|---|---|---|
-| `/rtourna` | Default | Opens the main entry and queue GUI. |
-| `/rtourna start [tier]` | OP (Level 2) | Bypasses queue requirements and forces a tournament start. |
-| `/rtourna setarena <name> <p1/p2>` | OP (Level 2) | Sets player spawn points for an arena at your current coordinates. |
-| `/rtourna listarenas` | OP (Level 2) | Prints all registered arenas and their current occupancy status. |
-| `/rtourna kick <player>` | OP (Level 2) | Kicks a player from the queue or an active match, advancing their opponent. |
-| `/rtourna reload` | OP (Level 2) | Reloads the configuration file from disk. |
+---
 
 ## Building from Source
 
-This project utilizes Gradle and is configured for automated CI/CD deployment via GitHub Actions.
-
-To compile manually via the terminal:
-
-1. Clone the repository.
-2. Navigate to the root directory.
-3. Execute the Gradle wrapper:
-   ```bash
-   ./gradlew build
+```bash
+./gradlew build
+```
+Built jar output is placed in `build/libs/`.
