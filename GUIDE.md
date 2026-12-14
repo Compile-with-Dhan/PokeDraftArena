@@ -8,27 +8,29 @@ PokeDraft Arena is a server-side competitive drafting tournament mod for **Minec
 
 - **Mod ID / Name:** `pokedraft` (**PokeDraft Arena**, version `1.0.0`)
 - **Output Artifacts:**
-  - `PokeDraftArena-1.21.1-Pixelmon9.4.2-1.0.0.jar`
+  - `PokeDraftArena-1.21.1-Pixelmon9.4.4-1.0.0.jar`
   - `PokeDraftArena-1.21.1-Pixelmon9.4.3-1.0.0.jar`
+  - `PokeDraftArena-1.21.1-Pixelmon9.4.2-1.0.0.jar`
 - **Minecraft:** `1.21.1` (`[1.21.1, 1.22)`)
 - **Mod Loader:** NeoForge `21.1.248` (`[21.1.0,)`)
 - **Java:** Java `21`
-- **Pixelmon:** Dual-compatible with **Pixelmon 9.4.2** and **Pixelmon 9.4.3** (all Pixelmon APIs isolated in `PixelmonCompat`)
+- **Pixelmon:** Compatible with **Pixelmon 9.4.2**, **9.4.3**, and **9.4.4** (all Pixelmon APIs isolated in `PixelmonCompat`)
 - **Bundled Runtime Dependencies (`jarJar`):** `SnakeYAML 2.6`, `HikariCP 5.1.0`, and `sqlite-jdbc 3.46.0.0` (runs out of the box on pure NeoForge 1.21.1 servers as well as hybrid servers)
 - **Optional Integrations:** PlaceholderAPI (`%pokedraft_*%` placeholders on hybrid servers), Vault / EssentialsX Economy (auto-detected via reflection at `ServerStartedEvent`), MySQL/MariaDB (falls back automatically to embedded SQLite)
 
 ### Building from Source
 
 ```bash
+./gradlew clean build -Ppixelmon_version=9.4.4
+./gradlew clean build -Ppixelmon_version=9.4.3
 ./gradlew clean build -Ppixelmon_version=9.4.2
-./gradlew build -Ppixelmon_version=9.4.3
 ```
 
 ---
 
 ## 2. Installation & Server Resource Pack Setup
 
-1. Drop `PokeDraftArena-1.21.1-Pixelmon9.4.2-1.0.0.jar` (or `PokeDraftArena-1.21.1-Pixelmon9.4.3-1.0.0.jar`) into your server's `mods/` folder and start the server once to generate `config/pokedraft/`.
+1. Drop `PokeDraftArena-1.21.1-Pixelmon9.4.4-1.0.0.jar` (or the `9.4.3` / `9.4.2` JAR matching your server) into your server's `mods/` folder and start the server once to generate `config/pokedraft/`.
 2. Upload `PokeDraftArena-ResourcePack-1.21.1.zip` (from Modrinth or GitHub Releases) to a direct-download host (for example Dropbox with `?dl=1`, PebbleHost Web Upload / Assets, or a CDN).
 3. Configure `server.properties`:
 
@@ -378,7 +380,7 @@ If a drafted species has a curated entry in its effective tier's loadout file, t
 5. **Battle-Only Party Swap, Anti-Dupe, Theft Locks & Instant Restore:**
    - Players keep their **real Pixelmon party and real inventory** untouched throughout Lobby, Draft Phase, and between bracket rounds.
    - Pre-match inventory, Pixelmon party, and coordinates are backed up to `config/pokedraft/data/backups/<uuid>.dat` **only when a match enters `COUNTDOWN`** right before arena teleport (guarded against overwriting existing backups).
-   - Every temporary tournament Pokémon receives `untradeable`, `unbreedable`, and `pokedraft_temp` flags (plus Pixelmon `9.4.3` `setLocked(true)` via reflection). While a player's party is swapped, changing held items (`HeldItemChangedEvent.Pre`), outside-battle send-outs (`PokemonSendOutEvent.Pre`), trading, PokéBall throws/impacts, item drops, containers, item frames, armor stands, `pixelmon:poke_ball_stand`, PCs, healers, cloning machines, and trade machines are blocked.
+   - Every temporary tournament Pokémon receives `untradeable`, `unbreedable`, and `pokedraft_temp` flags (plus Pixelmon `9.4.3+` `setLocked(true)` via reflection). While a player's party is swapped, changing held items (`HeldItemChangedEvent.Pre`), outside-battle send-outs (`PokemonSendOutEvent.Pre`), trading, PokéBall throws/impacts, item drops, containers, item frames, armor stands, `pixelmon:poke_ball_stand`, PCs, healers, cloning machines, and trade machines are blocked.
    - **Pre-Match Battle Resolver & Arena Protection:** Before entering arena countdown, non-PvP battles (wild/NPC) are automatically closed cleanly; active external PvP battles grant a `10s` grace window before forfeiting. During arena countdown and battle, players are invulnerable to environmental/entity damage, fall damage/fire is cleared on teleport, and food/saturation stay topped up. Failed synchronous battle launches retry once after `1s`, or cancel cleanly with instant party restore and arena release.
    - **Draft-Dodge Forfeit & Clean Shutdown:** `/pokedraft leave` refunds the entry fee ONLY during Lobby Queue / Countdown; once Draft Phase or Bracket begins, `/pokedraft leave` forfeits with **no refund** (keeping the fee in the tournament pot), immediately restores any swapped backup, removes Draft Console items, and advances opponents. HikariCP connection pools shut down cleanly at `ServerStoppedEvent` (`DatabaseManager.shutdown()`) so SQLite files never remain locked on Windows servers.
    - **Immediately when any battle ends** (normal win/loss, Sudden Death timeout, flee, forfeit, `/pd kick`, `/pd cancel`, tournament completion, or server stop), **both the winner and the loser** are immediately restored to their real party (all 6 slots synced via `setNeedsSaving()` + `sendClientUpdatePacket()`), real inventory, and pre-match position, and online `.dat` backups are cleared. Offline players keep their `.dat` backup safely on disk and restore automatically on next login.

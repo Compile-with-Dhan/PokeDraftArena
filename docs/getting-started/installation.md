@@ -6,8 +6,9 @@ Follow these 4 steps to install **PokeDraft Arena** on a new or existing Pixelmo
 
 ## Step 1: Install the Correct JAR
 1. Download the JAR matching your Pixelmon build:
-   - `PokeDraftArena-1.21.1-Pixelmon9.4.2-1.0.0.jar`
+   - `PokeDraftArena-1.21.1-Pixelmon9.4.4-1.0.0.jar`
    - `PokeDraftArena-1.21.1-Pixelmon9.4.3-1.0.0.jar`
+   - `PokeDraftArena-1.21.1-Pixelmon9.4.2-1.0.0.jar`
 2. Place it inside your server's `mods/` folder.
 3. Start the server once so `config/pokedraft/` and all default configuration files generate automatically.
 

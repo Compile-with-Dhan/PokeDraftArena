@@ -29,7 +29,7 @@ repositories {
     }
 }
 
-def resolvedPixelmonVersion = project.findProperty('pixelmon_version')?.toString() ?: '9.4.2'
+def resolvedPixelmonVersion = project.findProperty('pixelmon_version')?.toString() ?: '9.4.4'
 
 base {
     archivesName = "PokeDraftArena-1.21.1-Pixelmon${resolvedPixelmonVersion}"

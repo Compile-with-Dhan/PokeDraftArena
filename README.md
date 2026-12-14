@@ -3,12 +3,12 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Minecraft-1.21.1-brightgreen.svg" alt="Minecraft Version">
   <img src="https://img.shields.io/badge/NeoForge-21.1.248-orange.svg" alt="NeoForge Version">
-  <img src="https://img.shields.io/badge/Pixelmon-9.4.2%20%7C%209.4.3-blue.svg" alt="Pixelmon Version">
+  <img src="https://img.shields.io/badge/Pixelmon-9.4.2%20%7C%209.4.3%20%7C%209.4.4-blue.svg" alt="Pixelmon Version">
   <img src="https://img.shields.io/badge/Java-21-red.svg" alt="Java Version">
   <img src="https://img.shields.io/badge/Version-1.0.0-purple.svg" alt="Version">
 </p>
 
-A commercial competitive sealed-pack PokeDraft Arena tournament mod for Pixelmon on **Minecraft 1.21.1 / NeoForge 21.1.248**, supporting both **Pixelmon 9.4.2** and **Pixelmon 9.4.3** through a centralized compatibility layer (`PixelmonCompat`) and bundling all runtime dependencies via NeoForge `jarJar` (`SnakeYAML`, `HikariCP`, `sqlite-jdbc`). Works standalone on pure NeoForge servers as well as Arclight/hybrid servers with Vault, EssentialsX, LuckPerms, and PlaceholderAPI.
+A commercial competitive sealed-pack PokeDraft Arena tournament mod for Pixelmon on **Minecraft 1.21.1 / NeoForge 21.1.248**, supporting **Pixelmon 9.4.2**, **9.4.3**, and **9.4.4** through a centralized compatibility layer (`PixelmonCompat`) and bundling all runtime dependencies via NeoForge `jarJar` (`SnakeYAML`, `HikariCP`, `sqlite-jdbc`). Works standalone on pure NeoForge servers as well as Arclight/hybrid servers with Vault, EssentialsX, LuckPerms, and PlaceholderAPI.
 
 See [GUIDE.md](GUIDE.md) for the complete server-owner setup, PlaceholderAPI placeholders, LuckPerms nodes, Discord webhooks, and scheduler reference.
 
@@ -51,8 +51,9 @@ Primary command: `/pokedraft` (aliases: `/draft`, `/pd`).
 Build the JAR matching your server's Pixelmon version (output appears in `build/libs/`):
 
 ```bash
-./gradlew clean build -Ppixelmon_version=9.4.2
+./gradlew clean build -Ppixelmon_version=9.4.4
 ./gradlew clean build -Ppixelmon_version=9.4.3
+./gradlew clean build -Ppixelmon_version=9.4.2
 ```
 
 Pre-built JARs and the optional `PokeDraftArena-ResourcePack-1.21.1.zip` are available on Modrinth and GitHub Releases.

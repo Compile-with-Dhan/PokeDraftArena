@@ -7,7 +7,7 @@
 ### 1. Battle-Only Party Swaps & Crash-Safe `.dat` Backups
 - Players keep their **real Pixelmon party and inventory** untouched during Lobby, Draft Phase, and between rounds.
 - Pre-match party, inventory, and coordinates are backed up to `config/pokedraft/data/backups/<uuid>.dat` **right when a match enters `COUNTDOWN`** before arena teleport (guarded against overwriting existing backups).
-- Every temporary tournament Pokémon receives `untradeable`, `unbreedable`, and `pokedraft_temp` flags (plus Pixelmon `9.4.3` `setLocked(true)` via reflection). While swapped, changing held items, outside-battle send-outs, trading, PokéBall impacts, drops, containers, item frames, armor stands, `poke_ball_stand`, PCs, healers, cloning machines, and trade machines are blocked.
+- Every temporary tournament Pokémon receives `untradeable`, `unbreedable`, and `pokedraft_temp` flags (plus Pixelmon `9.4.3+` `setLocked(true)` via reflection). While swapped, changing held items, outside-battle send-outs, trading, PokéBall impacts, drops, containers, item frames, armor stands, `poke_ball_stand`, PCs, healers, cloning machines, and trade machines are blocked.
 - Immediately after any match resolves — with a `20`-tick (`1s`) battle teardown delay and camera/movement reset (`resetPlayerCameraAndState`) to avoid Pixelmon camera lock bugs — both players restore cleanly to their real party, inventory, and saved coordinates. Offline players keep their `.dat` backup safely and restore automatically on next login.
 
 ### 2. Normalized Prize Pools & House Rake

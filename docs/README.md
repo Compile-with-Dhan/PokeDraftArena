@@ -11,7 +11,7 @@
 | **Minecraft** | `1.21.1` (`[1.21.1, 1.22)`) |
 | **Mod Loader** | NeoForge `21.1.248+` (`[21.1.0,)`) |
 | **Java** | Java `21` |
-| **Pixelmon** | `9.4.2` & `9.4.3` (separate JARs on Modrinth / GitHub Releases) |
+| **Pixelmon** | `9.4.2`, `9.4.3` & `9.4.4` (separate JARs on Modrinth / GitHub Releases) |
 | **Server Type** | Pure **NeoForge 1.21.1** or **Arclight / Hybrid** |
 
 ### Bundled Dependencies (`jarJar`)
@@ -28,8 +28,9 @@ You do **not** need to install separate library mods — `SnakeYAML 2.6`, `Hikar
 ## Release Downloads
 
 Pick the JAR matching your server's exact Pixelmon version:
-- `PokeDraftArena-1.21.1-Pixelmon9.4.2-1.0.0.jar` — for **Pixelmon 9.4.2**
+- `PokeDraftArena-1.21.1-Pixelmon9.4.4-1.0.0.jar` — for **Pixelmon 9.4.4** (default)
 - `PokeDraftArena-1.21.1-Pixelmon9.4.3-1.0.0.jar` — for **Pixelmon 9.4.3**
+- `PokeDraftArena-1.21.1-Pixelmon9.4.2-1.0.0.jar` — for **Pixelmon 9.4.2**
 - `PokeDraftArena-ResourcePack-1.21.1.zip` — optional server resource pack for custom arcade cabinet GUIs, animated booster packs, tier crests, and trophies (`SHA-1: 05c8235ee5d2ace4bccd37f96a943296e6120a89`)
 
 > Start with [Installation & Quick Setup](getting-started/installation.md) to get your first arena running in under 5 minutes.
