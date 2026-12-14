@@ -37,13 +37,13 @@ jobs:
       - name: Extract Version
         id: get_version
         run: |
-          MOD_VERSION=$(grep '^version=' gradle.properties | cut -d'=' -f2)
+          MOD_VERSION=$(grep '^mod_version=' gradle.properties | cut -d'=' -f2 | tr -d '\r')
           echo "version=$MOD_VERSION" >> $GITHUB_ENV
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RaffleTournament-Build-${{ env.version }}
+          name: PokeDraftArena-Build-${{ env.version }}
           path: build/libs/*.jar
 
       - name: Send Embed to Discord
@@ -54,9 +54,14 @@ jobs:
           BRANCH: ${{ github.ref_name }}
           VERSION: ${{ env.version }}
         run: |
+          if [ -z "$DISCORD_WEBHOOK" ]; then
+            echo "DISCORD_WEBHOOK secret is not set; skipping Discord webhook."
+            exit 0
+          fi
+
           JAR_FILE=$(find build/libs -name "*.jar" ! -name "*-sources.jar" ! -name "*-api.jar" | head -n 1)
           JAR_NAME=$(basename "$JAR_FILE")
-          
+
           jq -n \
             --arg msg "$COMMIT_MESSAGE" \
             --arg author "$AUTHOR" \
@@ -65,7 +70,7 @@ jobs:
             --arg ver "$VERSION" \
             '{
               embeds: [{
-                title: "📦 RareCandyRaffleTournament Compiled",
+                title: "📦 PokeDraft Arena Compiled",
                 color: 5763719,
                 description: "A new build for version \($ver) has been successfully compiled.",
                 fields: [
@@ -74,8 +79,8 @@ jobs:
                   { name: "🌿 Branch", value: $branch, inline: true },
                   { name: "📁 File", value: $file, inline: true }
                 ],
-                footer: { text: "RaffleTournament CI/CD Pipeline" }
+                footer: { text: "PokeDraft Arena CI/CD Pipeline" }
               }]
             }' > payload.json
-          
-          curl -F "file1=@$JAR_FILE" -F "payload_json=<payload.json" $DISCORD_WEBHOOK
+
+          curl -F "file1=@$JAR_FILE" -F "payload_json=<payload.json" "$DISCORD_WEBHOOK"

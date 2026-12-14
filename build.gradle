@@ -29,31 +29,62 @@ repositories {
     }
 }
 
-base {
-    archivesName = mod_id
-}
+def resolvedPixelmonVersion = project.findProperty('pixelmon_version')?.toString() ?: '9.4.2'
 
-tasks.withType(Jar).configureEach {
-    archiveFileName = "${mod_name}-${mod_platform}-${minecraft_version}-${mod_version}.jar"
+base {
+    archivesName = "PokeDraftArena-1.21.1-Pixelmon${resolvedPixelmonVersion}"
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 neoForge {
     version = project.neo_version
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+    unitTest {
+        enable()
+        testedMod = mods."${mod_id}"
+    }
 }
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 dependencies {
-    implementation("pixelmon:Pixelmon-${minecraft_version}-${pixelmon_version}-universal:${pixelmon_version}")
+    implementation("pixelmon:Pixelmon-${minecraft_version}-${resolvedPixelmonVersion}-universal:${resolvedPixelmonVersion}")
     implementation('org.yaml:snakeyaml:2.6')
-    implementation 'com.zaxxer:HikariCP:5.1.0'
-    implementation 'org.xerial:sqlite-jdbc:3.46.0.0'
+    implementation('com.zaxxer:HikariCP:5.1.0')
+    implementation('org.xerial:sqlite-jdbc:3.46.0.0')
+
+    jarJar('org.yaml:snakeyaml:2.6') {
+        transitive = false
+    }
+    jarJar('com.zaxxer:HikariCP:5.1.0') {
+        transitive = false
+    }
+    jarJar('org.xerial:sqlite-jdbc:3.46.0.0') {
+        transitive = false
+    }
+
+    additionalRuntimeClasspath('org.yaml:snakeyaml:2.6') {
+        transitive = false
+    }
+    additionalRuntimeClasspath('com.zaxxer:HikariCP:5.1.0') {
+        transitive = false
+    }
+    additionalRuntimeClasspath('org.xerial:sqlite-jdbc:3.46.0.0') {
+        transitive = false
+    }
+
     compileOnly 'me.clip:placeholderapi:2.11.6'
     compileOnly 'org.spigotmc:spigot-api:1.21.1-R0.1-SNAPSHOT'
 
-    interfaceInjectionData("pixelmon:Pixelmon-${minecraft_version}-${pixelmon_version}-universal-interfaceinjection:${pixelmon_version}@json")
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    interfaceInjectionData("pixelmon:Pixelmon-${minecraft_version}-${resolvedPixelmonVersion}-universal-interfaceinjection:${resolvedPixelmonVersion}@json")
 }
 
 tasks.withType(ProcessResources).configureEach {
@@ -80,6 +111,10 @@ tasks.withType(ProcessResources).configureEach {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
 }
 
 idea {

@@ -1,0 +1,8 @@
+{
+  "gui.pokedraft.main.title": "PokeDraft Arena - Lobby",
+  "gui.pokedraft.admin.title": "PokeDraft Arena - Admin Panel",
+  "gui.pokedraft.draft.title": "PokeDraft Arena (%s)",
+  "gui.pokedraft.spin.title": "Opening Booster Pack...",
+  "gui.pokedraft.preview.title": "Team Preview",
+  "command.pokedraft.player_only": "This command must be executed by a player."
+}

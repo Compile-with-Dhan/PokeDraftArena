@@ -6,33 +6,33 @@ license="${mod_license}"
 
 [[mods]]
 
-modId="${mod_id}"
+modId="pokedraft"
 
 version="${mod_version}"
 
-displayName="${mod_name}"
+displayName="PokeDraft Arena"
 
 authors="${mod_authors}"
 
-description='''${mod_description}'''
+description='''A Competitive PokeDraft Arena Tournament Mod for Pixelmon.'''
 
-[[dependencies.${mod_id}]]
+[[dependencies.pokedraft]]
 modId="minecraft"
 type="required"
 versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"
 
-[[dependencies.${mod_id}]]
+[[dependencies.pokedraft]]
 modId="neoforge"
 type="required"
 versionRange="${neo_version_range}"
 ordering="NONE"
 side="BOTH"
 
-[[dependencies.${mod_id}]]
+[[dependencies.pokedraft]]
 modId="pixelmon"
 type="required"
-versionRange="[${pixelmon_version},)"
+versionRange="[9.4.2,)"
 ordering="AFTER"
 side="BOTH"

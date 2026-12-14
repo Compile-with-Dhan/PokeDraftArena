@@ -27,3 +27,10 @@ repo
 .vscode/
 wrapper/
 runs/
+logs/
+__pycache__/
+*.pyc
+dist/
+tools/
+resourcepack/
+PROJECT_STATE.md
